@@ -1,0 +1,430 @@
+# Create a ready-to-deploy Vite + React + Tailwind project with your Rhody Haven site.
+from pathlib import Path
+import shutil, textwrap, json, os, zipfile
+
+BASE = Path("/mnt/data")
+ROOT = BASE / "rhody-haven-site"
+if ROOT.exists():
+    shutil.rmtree(ROOT)
+(ROOT / "src" / "assets").mkdir(parents=True, exist_ok=True)
+(ROOT / "public").mkdir(parents=True, exist_ok=True)
+
+# Copy logo into assets
+logo_src = BASE / "Screenshot 2025-10-14 at 3.23.48 PM.png"
+logo_dst = ROOT / "src" / "assets" / "logo.png"
+if logo_src.exists():
+    shutil.copy(logo_src, logo_dst)
+
+# package.json
+package_json = {
+  "name": "rhody-haven",
+  "private": True,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "lucide-react": "^0.453.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "autoprefixer": "^10.4.19",
+    "postcss": "^8.4.38",
+    "tailwindcss": "^3.4.10",
+    "vite": "^5.4.0"
+  }
+}
+(ROOT / "package.json").write_text(json.dumps(package_json, indent=2))
+
+# index.html
+index_html = """<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rhody Haven</title>
+  </head>
+  <body class="antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+"""
+(ROOT / "index.html").write_text(index_html)
+
+# vite.config.js
+vite_config = """import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+export default defineConfig({
+  plugins: [react()],
+})
+"""
+(ROOT / "vite.config.js").write_text(vite_config)
+
+# postcss.config.js
+postcss_config = """export default {
+  plugins: {
+    tailwindcss: {},
+    autoprefixer: {},
+  },
+}"""
+(ROOT / "postcss.config.js").write_text(postcss_config)
+
+# tailwind.config.js
+tailwind_config = """/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./index.html', './src/**/*.{js,jsx,ts,tsx}'],
+  theme: {
+    extend: {},
+  },
+  plugins: [],
+}"""
+(ROOT / "tailwind.config.js").write_text(tailwind_config)
+
+# src/main.jsx
+main_jsx = """import React from 'react'
+import { createRoot } from 'react-dom/client'
+import App from './App.jsx'
+import './index.css'
+
+createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+)
+"""
+(ROOT / "src" / "main.jsx").write_text(main_jsx)
+
+# src/index.css
+index_css = """@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body { height: 100%; }
+"""
+(ROOT / "src" / "index.css").write_text(index_css)
+
+# src/App.jsx content adapted from canvas version
+app_jsx = r"""import React, { useState } from "react";
+import { HeartHandshake, Home, Users, FileText, Phone, ShieldCheck, Hospital, CalendarDays, Mail, MapPin, ArrowRight, HandHeart, BookOpen, ChevronDown, Menu, X, Building2, CreditCard } from "lucide-react";
+import logoUrl from "./assets/logo.png";
+
+// --- Brand palette from the logo ---
+const BRAND = {
+  navy: "#0B3A5B",
+  teal: "#2AB3A6",
+  sea:  "#6ED0C6",
+  sand: "#F1F5F9",
+};
+
+const ORG = {
+  phone: "(401) 555-0123",
+  intakePhone: "(401) 555-0188",
+  email: "theRhodyhaven@gmail.com",
+  address: "220 Example Ave, Providence, RI 02903",
+  donateLink: "https://givebutter.com/rhodyhaven", // replace with your real campaign URL
+  crisisText: "If you are in crisis, call or text 988 (24/7). If this is an emergency, call 911.",
+};
+
+function Section({ id, children, className = "" }) {
+  return <section id={id} className={`max-w-6xl mx-auto px-4 md:px-6 ${className}`}>{children}</section>;
+}
+
+function NavLink({ href, children, onClick }) {
+  return (
+    <a href={href} onClick={onClick} className="text-sm md:text-[15px] font-medium text-slate-100/90 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded px-2 py-1">
+      {children}
+    </a>
+  );
+}
+
+function BrandButton({ href, children, variant = "solid", className = "", onClick }) {
+  const base = "inline-flex items-center gap-2 rounded-2xl px-5 py-3 font-medium transition";
+  if (variant === "outline") {
+    return (
+      <a href={href} onClick={onClick} className={`${base} border`} style={{ borderColor: BRAND.sea, color: BRAND.teal, background: "transparent" }}>{children}</a>
+    );
+  }
+  return (
+    <a href={href} onClick={onClick} className={`${base} text-white`} style={{ backgroundColor: BRAND.teal }}>{children}</a>
+  );
+}
+
+export default function RhodyHavenSite() {
+  const [open, setOpen] = useState(false);
+  const toggle = () => setOpen((v) => !v);
+  const close = () => setOpen(false);
+
+  return (
+    <div className="min-h-screen w-full text-slate-800" style={{ backgroundColor: BRAND.sand }}>
+      {/* Top notice bar */}
+      <div className="w-full" style={{ backgroundColor: BRAND.sea }}>
+        <div className="max-w-6xl mx-auto px-4 md:px-6 py-2 text-sm flex items-center gap-3" style={{ color: BRAND.navy }}>
+          <ShieldCheck className="w-4 h-4"/>
+          <p>{ORG.crisisText}</p>
+        </div>
+      </div>
+
+      {/* Header / Nav */}
+      <header className="sticky top-0 z-40 shadow" style={{ backgroundColor: BRAND.navy }}>
+        <Section className="flex items-center justify-between py-3">
+          <a href="#home" className="flex items-center gap-3" aria-label="Rhody Haven home">
+            <img src={logoUrl} alt="Rhody Haven logo" className="w-10 h-10 rounded-full object-cover bg-white"/>
+            <span className="font-semibold text-lg tracking-tight text-white">Rhody Haven</span>
+          </a>
+          <nav className="hidden md:flex items-center gap-3">
+            <NavLink href="#programs">Programs</NavLink>
+            <NavLink href="#admissions">Admissions</NavLink>
+            <NavLink href="#model">Our Model</NavLink>
+            <NavLink href="#donate">Donate</NavLink>
+            <NavLink href="#contact">Contact</NavLink>
+          </nav>
+          <div className="hidden md:flex items-center gap-2">
+            <a href={`tel:${ORG.intakePhone}`} className="inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-sm font-medium shadow text-white" style={{ backgroundColor: BRAND.teal }}>
+              <Phone className="w-4 h-4"/> Intake {ORG.intakePhone}
+            </a>
+          </div>
+          <button onClick={toggle} className="md:hidden p-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" aria-label="Toggle navigation">
+            {open ? <X className="w-6 h-6 text-white"/> : <Menu className="w-6 h-6 text-white"/>}
+          </button>
+        </Section>
+        {open && (
+          <div className="md:hidden border-t" style={{ backgroundColor: BRAND.navy }}>
+            <Section className="py-3 flex flex-col gap-2">
+              {[["#programs","Programs"],["#admissions","Admissions"],["#model","Our Model"],["#donate","Donate"],["#contact","Contact"]].map(([href,label]) => (
+                <NavLink key={href} href={href} onClick={close}>{label}</NavLink>
+              ))}
+              <a href={`tel:${ORG.intakePhone}`} className="mt-2 inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-sm font-medium shadow text-white" style={{ backgroundColor: BRAND.teal }}>
+                <Phone className="w-4 h-4"/> Intake {ORG.intakePhone}
+              </a>
+            </Section>
+          </div>
+        )}
+      </header>
+
+      {/* Hero */}
+      <Section id="home" className="pt-10 md:pt-16">
+        <div className="grid md:grid-cols-2 gap-8 items-center">
+          <div>
+            <h1 className="text-3xl md:text-5xl font-semibold leading-tight tracking-tight" style={{ color: BRAND.navy }}>
+              A healing home for youth in Rhode Island
+            </h1>
+            <p className="mt-4 text-slate-700 text-base md:text-lg">
+              Rhody Haven is a nonprofit Psychiatric Residential Treatment Facility (PRTF) providing trauma‑informed, family‑centered care. We partner with youth, families, DCYF, and schools to build safety, skills, and hope.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <BrandButton href="#admissions">Start Admissions <ArrowRight className="w-4 h-4"/></BrandButton>
+              <BrandButton href="#donate" variant="outline">Donate <HandHeart className="w-4 h-4"/></BrandButton>
+            </div>
+            <ul className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm text-slate-700">
+              <li className="flex items-center gap-2"><ShieldCheck className="w-4 h-4" style={{ color: BRAND.teal }}/><span>DCYF licensing path</span></li>
+              <li className="flex items-center gap-2"><Hospital className="w-4 h-4" style={{ color: BRAND.teal }}/><span>Medicaid PRTF alignment</span></li>
+              <li className="flex items-center gap-2"><Users className="w-4 h-4" style={{ color: BRAND.teal }}/><span>Family‑driven care</span></li>
+            </ul>
+          </div>
+          <div className="relative">
+            <div className="rounded-3xl p-1 shadow-inner" style={{ background: `linear-gradient(135deg, ${BRAND.sea}, ${BRAND.teal})` }}>
+              <img alt="Welcome to Rhody Haven" src="https://images.unsplash.com/photo-1526318472351-c75fcf070305?q=80&w=1400&auto=format&fit=crop" className="rounded-3xl w-full h-[300px] md:h-[420px] object-cover"/>
+            </div>
+            <div className="absolute -bottom-4 -right-4 bg-white rounded-2xl shadow p-4 hidden md:block">
+              <div className="text-xs text-slate-500">NAICS 623220 • Non‑Profit Corp</div>
+              <div className="font-semibold" style={{ color: BRAND.navy }}>Rhode Island</div>
+            </div>
+          </div>
+        </div>
+      </Section>
+
+      {/* Programs */}
+      <Section id="programs" className="py-14">
+        <div className="flex items-center gap-2 mb-6">
+          <Home className="w-5 h-5" style={{ color: BRAND.teal }}/>
+          <h2 className="text-2xl font-semibold" style={{ color: BRAND.navy }}>Programs</h2>
+        </div>
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
+          {[
+            {icon: HeartHandshake, title: "PRTF Residential Care", desc: "Safe, structured care with 24/7 nursing support and individual, group, and family therapy."},
+            {icon: BookOpen, title: "Education & Skills", desc: "On‑site academics coordination, life‑skills practice, and experiential groups."},
+            {icon: Users, title: "Family Engagement", desc: "Weekly family sessions, reunification planning, and discharge readiness."},
+            {icon: FileText, title: "Aftercare & Step‑Down", desc: "Care coordination, community linkages, and relapse‑prevention planning."},
+          ].map(({icon:Icon, title, desc}) => (
+            <div key={title} className="rounded-2xl border bg-white shadow-sm p-5 hover:shadow-md transition" style={{ borderColor: BRAND.sea }}>
+              <div className="flex items-center gap-3">
+                <Icon className="w-5 h-5" style={{ color: BRAND.teal }}/>
+                <h3 className="font-semibold" style={{ color: BRAND.navy }}>{title}</h3>
+              </div>
+              <p className="mt-2 text-sm text-slate-600">{desc}</p>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      {/* Admissions */}
+      <Section id="admissions" className="py-14">
+        <div className="flex items-center gap-2 mb-6">
+          <FileText className="w-5 h-5" style={{ color: BRAND.teal }}/>
+          <h2 className="text-2xl font-semibold" style={{ color: BRAND.navy }}>Admissions</h2>
+        </div>
+        <div className="grid md:grid-cols-3 gap-5">
+          {[
+            {icon: Phone, step: "1", title: "Call Intake", text: `Call ${ORG.intakePhone} to review fit and availability.`},
+            {icon: FileText, step: "2", title: "Send Packet", text: "Referral packet (clinical summary, meds list, IEP/504 if applicable)."},
+            {icon: CalendarDays, step: "3", title: "Schedule Arrival", text: "Coordinate arrival and welcome meeting with family and team."},
+          ].map(({icon:Icon, step, title, text}) => (
+            <div key={step} className="rounded-2xl border bg-white p-5" style={{ borderColor: BRAND.sea }}>
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full flex items-center justify-center font-semibold text-white" style={{ backgroundColor: BRAND.teal }}>{step}</div>
+                <Icon className="w-5 h-5" style={{ color: BRAND.teal }}/>
+                <h3 className="font-semibold" style={{ color: BRAND.navy }}>{title}</h3>
+              </div>
+              <p className="mt-2 text-sm text-slate-600">{text}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <a href="#" className="inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm hover:bg-white" style={{ borderColor: BRAND.teal, color: BRAND.navy }}><FileText className="w-4 h-4"/> Download Referral Packet (PDF)</a>
+          <a href={`tel:${ORG.intakePhone}`} className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm text-white" style={{ backgroundColor: BRAND.navy }}><Phone className="w-4 h-4"/> Call Intake</a>
+        </div>
+      </Section>
+
+      {/* Clinical Model */}
+      <Section id="model" className="py-14">
+        <div className="flex items-center gap-2 mb-6">
+          <ShieldCheck className="w-5 h-5" style={{ color: BRAND.teal }}/>
+          <h2 className="text-2xl font-semibold" style={{ color: BRAND.navy }}>Our Model</h2>
+        </div>
+        <div className="grid md:grid-cols-2 gap-6">
+          <div className="rounded-2xl border bg-white p-6" style={{ borderColor: BRAND.sea }}>
+            <h3 className="font-semibold flex items-center gap-2" style={{ color: BRAND.navy }}><ShieldCheck className="w-5 h-5" style={{ color: BRAND.teal }}/> Crisis‑Intervention</h3>
+            <p className="mt-2 text-sm text-slate-700">We train in <strong>TCI (Therapeutic Crisis Intervention)</strong> and <strong>CPI (Nonviolent Crisis Intervention®)</strong>, emphasizing prevention, least‑restrictive safety strategies, and post‑crisis learning.</p>
+            <ul className="mt-3 list-disc ml-5 text-sm text-slate-700">
+              <li>Semiannual TCI competencies for milieu roles</li>
+              <li>Annual CPI recertification for clinical/medical/support</li>
+              <li>24/7 nursing; physician oversight</li>
+            </ul>
+          </div>
+          <div className="rounded-2xl border bg-white p-6" style={{ borderColor: BRAND.sea }}>
+            <h3 className="font-semibold flex items-center gap-2" style={{ color: BRAND.navy }}><Hospital className="w-5 h-5" style={{ color: BRAND.teal }}/> Clinical & Family Care</h3>
+            <ul className="mt-2 space-y-2 text-sm text-slate-700">
+              <li>Psychiatric evaluation & medication management</li>
+              <li>Individual, group, and family therapy</li>
+              <li>Education coordination & transition planning</li>
+              <li>Grievance access & Children’s Bill of Rights</li>
+            </ul>
+          </div>
+        </div>
+      </Section>
+
+      {/* Donate — full page section */}
+      <Section id="donate" className="py-16">
+        <div className="flex items-center gap-2 mb-6">
+          <HandHeart className="w-5 h-5" style={{ color: BRAND.teal }}/>
+          <h2 className="text-2xl font-semibold" style={{ color: BRAND.navy }}>Donate</h2>
+        </div>
+        <p className="text-slate-700 max-w-3xl">Your gift launches beds, training, and family supports in Rhode Island. Choose a level below or enter any amount on the secure checkout page.</p>
+        <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {[
+            {amt: 50,  blurb: "Welcome kit for a youth"},
+            {amt: 100, blurb: "Crisis‑de‑escalation training materials"},
+            {amt: 250, blurb: "Therapy & family sessions"},
+            {amt: 1000, blurb: "Sponsor a room for a month"},
+          ].map(({amt, blurb}) => (
+            <div key={amt} className="rounded-2xl border bg-white p-6 flex flex-col" style={{ borderColor: BRAND.sea }}>
+              <div className="text-3xl font-semibold" style={{ color: BRAND.navy }}>${amt}</div>
+              <p className="mt-2 text-sm text-slate-700">{blurb}</p>
+              <BrandButton href={ORG.donateLink} className="mt-4">Donate ${amt} <CreditCard className="w-4 h-4"/></BrandButton>
+            </div>
+          ))}
+        </div>
+        <div className="mt-6 rounded-2xl border bg-white p-6" style={{ borderColor: BRAND.sea }}>
+          <h3 className="font-semibold" style={{ color: BRAND.navy }}>Prefer a check or stock gift?</h3>
+          <p className="text-sm text-slate-700 mt-1">Make checks payable to <strong>Rhody Haven</strong>. For ACH/stock, email <a className="underline" href={`mailto:${ORG.email}`}>{ORG.email}</a>.</p>
+        </div>
+      </Section>
+
+      {/* Contact */}
+      <Section id="contact" className="py-16">
+        <div className="flex items-center gap-2 mb-6">
+          <Mail className="w-5 h-5" style={{ color: BRAND.teal }}/>
+          <h2 className="text-2xl font-semibold" style={{ color: BRAND.navy }}>Contact</h2>
+        </div>
+        <div className="grid md:grid-cols-2 gap-6">
+          <div className="rounded-2xl border bg-white p-6" style={{ borderColor: BRAND.sea }}>
+            <div className="flex items-center gap-2 text-slate-700">
+              <Phone className="w-4 h-4"/> <span className="text-sm">Main: {ORG.phone} • Intake: {ORG.intakePhone}</span>
+            </div>
+            <div className="flex items-center gap-2 text-slate-700 mt-2">
+              <Mail className="w-4 h-4"/> <a href={`mailto:${ORG.email}`} className="text-sm underline">{ORG.email}</a>
+            </div>
+            <div className="flex items-center gap-2 text-slate-700 mt-2">
+              <Building2 className="w-4 h-4"/> <span className="text-sm">{ORG.address}</span>
+            </div>
+            <form action="https://formsubmit.co/theRhodyhaven@gmail.com" method="POST" className="mt-5 grid grid-cols-1 gap-3">
+              <input type="hidden" name="_subject" value="New inquiry from Rhody Haven website" />
+              <input type="hidden" name="_template" value="table" />
+              <input type="text" name="_honey" style={{display:'none'}} tabIndex="-1" autoComplete="off" />
+              <input type="hidden" name="_captcha" value="false" />
+              <input type="hidden" name="_next" value="https://thankyou.example.com/" />
+              <input name="name" className="rounded-xl border px-3 py-2 text-sm" placeholder="Your name" aria-label="Your name" required/>
+              <input name="email" type="email" className="rounded-xl border px-3 py-2 text-sm" placeholder="Your email" aria-label="Your email" required/>
+              <input name="subject" className="rounded-xl border px-3 py-2 text-sm" placeholder="Subject" aria-label="Subject"/>
+              <textarea name="message" className="rounded-xl border px-3 py-2 text-sm h-28" placeholder="How can we help?" aria-label="Message" required/>
+              <button type="submit" className="rounded-xl px-4 py-2 text-sm font-medium text-white" style={{ backgroundColor: BRAND.navy }}>Send Message</button>
+              <p className="text-xs text-slate-500">Secure email via FormSubmit → theRhodyhaven@gmail.com</p>
+            </form>
+          </div>
+          <div className="rounded-2xl border overflow-hidden" style={{ borderColor: BRAND.sea }}>
+            <iframe title="Map" className="w-full h-72" src="https://maps.google.com/maps?q=Providence%2C%20RI&t=m&z=12&output=embed&iwloc=near"/>
+          </div>
+        </div>
+      </Section>
+
+      {/* Footer */}
+      <footer className="mt-14" style={{ backgroundColor: BRAND.navy }}>
+        <Section className="py-8 grid md:grid-cols-3 gap-6">
+          <div className="text-white/90">
+            <div className="flex items-center gap-3">
+              <img src={logoUrl} alt="logo" className="w-9 h-9 rounded-full bg-white object-cover"/>
+              <div className="font-semibold">Rhody Haven</div>
+            </div>
+            <p className="text-sm mt-2">© {new Date().getFullYear()} Rhody Haven — a Rhode Island nonprofit corporation.</p>
+          </div>
+          <div className="text-sm text-white/90">
+            <div className="font-semibold mb-2">Compliance</div>
+            <ul className="space-y-1">
+              <li><a className="hover:underline" href="#">Children’s Bill of Rights</a></li>
+              <li><a className="hover:underline" href="#">Mandated Reporting</a></li>
+              <li><a className="hover:underline" href="#">Incident & Grievance Process</a></li>
+              <li><a className="hover:underline" href="#">Privacy Notice</a></li>
+            </ul>
+          </div>
+          <div className="text-sm text-white/90">
+            <div className="font-semibold mb-2">Connect</div>
+            <ul className="space-y-1">
+              <li><a className="hover:underline" href={`mailto:${ORG.email}`}>{ORG.email}</a></li>
+              <li><a className="hover:underline" href={`tel:${ORG.phone}`}>{ORG.phone}</a></li>
+              <li><a className="hover:underline" href="#donate">Donate</a></li>
+            </ul>
+          </div>
+        </Section>
+      </footer>
+    </div>
+  );
+}
+"""
+(ROOT / "src" / "App.jsx").write_text(app_jsx)
+
+# README
+readme = """# Rhody Haven Website (Vite + React + Tailwind)
+
+## Quick start
+```bash
+npm install
+npm run dev
+# open http://localhost:5173
